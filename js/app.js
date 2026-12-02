@@ -9,13 +9,28 @@ const favoriteButton = document.querySelector("#favorite-button");
 const favoritesList = document.querySelector("#favorites-list");
 const unitButtons = document.querySelectorAll("[data-unit]");
 
-// Started with Kelowna, so real API data loads as soon as the page opens.
-let currentCity = {
+// Default city for new users.
+const defaultCity = {
   name: "Kelowna",
   country: "Canada",
   latitude: 49.888,
   longitude: -119.496
 };
+
+// Restore the previously selected city.
+let currentCity = readSaved("weather-last-city", defaultCity);
+
+// Return to Kelowna if the saved data is invalid.
+if (
+  !currentCity ||
+  typeof currentCity.name !== "string" ||
+  !Number.isFinite(currentCity.latitude) ||
+  !Number.isFinite(currentCity.longitude) ||
+  Math.abs(currentCity.latitude) > 90 ||
+  Math.abs(currentCity.longitude) > 180
+) {
+  currentCity = defaultCity;
+}
 
 let unit = readSaved("weather-unit", "celsius");
 if (unit !== "fahrenheit") unit = "celsius";
@@ -153,9 +168,13 @@ async function loadWeather(city) {
       throw new Error("Incomplete weather data from the API");
     }
     currentCity = city;
-    renderCurrent(city, data);
-    renderForecast(data);
-    renderFavorites();
+renderCurrent(city, data);
+renderForecast(data);
+
+// Save the last successfully loaded city.
+save("weather-last-city", currentCity);
+
+renderFavorites();
     showStatus(`Showing live weather for ${city.name}.`, "loaded");
   } catch (error) {
     if (requestNumber !== latestRequest) return;
