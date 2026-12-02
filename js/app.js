@@ -7,6 +7,8 @@ const statusMessage = document.querySelector("#status");
 const forecastList = document.querySelector("#forecast-list");
 const favoriteButton = document.querySelector("#favorite-button");
 const favoritesList = document.querySelector("#favorites-list");
+const favoriteCount = document.querySelector("#favorite-count");
+const clearFavoritesButton = document.querySelector("#clear-favorites");
 const unitButtons = document.querySelectorAll("[data-unit]");
 
 // Default city for new users.
@@ -45,6 +47,7 @@ favorites = favorites.filter(city =>
 let latestRequest = 0;
 const weatherPanels = document.querySelectorAll(".current-card, .forecast-section");
 function setBusy(busy) {
+    clearFavoritesButton.disabled = busy || favorites.length === 0;
   searchButton.disabled = busy;
   favoriteButton.disabled = busy;
   unitButtons.forEach(button => { button.disabled = busy; });
@@ -135,6 +138,8 @@ function isFavorite(city) {
 }
 
 function renderFavorites() {
+    favoriteCount.textContent = `Saved cities: ${favorites.length}`;
+  clearFavoritesButton.disabled = favorites.length === 0;
   favoriteButton.setAttribute("aria-pressed", String(isFavorite(currentCity)));
   favoriteButton.textContent = isFavorite(currentCity) ? "★ Saved" : "☆ Save city";
   favoritesList.replaceChildren();
@@ -241,7 +246,13 @@ favoritesList.addEventListener("click", event => {
   const button = event.target.closest("button[data-city-index]");
   if (button && !button.disabled) loadWeather(favorites[Number(button.dataset.cityIndex)]);
 });
+clearFavoritesButton.addEventListener("click", () => {
+  if (!confirm("Remove all saved favourite cities?")) return;
 
+  favorites = [];
+  save("weather-favorites", favorites);
+  renderFavorites();
+});
 document.querySelector("#retry-button").addEventListener("click", () => loadWeather(currentCity));
 updateUnitButtons();
 renderFavorites();
