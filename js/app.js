@@ -9,6 +9,7 @@ const favoriteButton = document.querySelector("#favorite-button");
 const favoritesList = document.querySelector("#favorites-list");
 const favoriteCount = document.querySelector("#favorite-count");
 const clearFavoritesButton = document.querySelector("#clear-favorites");
+const refreshButton = document.querySelector("#refresh-weather");
 const unitButtons = document.querySelectorAll("[data-unit]");
 
 // Default city for new users.
@@ -47,6 +48,7 @@ favorites = favorites.filter(city =>
 let latestRequest = 0;
 const weatherPanels = document.querySelectorAll(".current-card, .forecast-section");
 function setBusy(busy) {
+    refreshButton.disabled = busy;
     clearFavoritesButton.disabled = busy || favorites.length === 0;
   searchButton.disabled = busy;
   favoriteButton.disabled = busy;
@@ -254,6 +256,10 @@ clearFavoritesButton.addEventListener("click", () => {
   renderFavorites();
 });
 document.querySelector("#retry-button").addEventListener("click", () => loadWeather(currentCity));
+// Manually refresh weather for the selected city.
+refreshButton.addEventListener("click", () => {
+  loadWeather(currentCity);
+});
 updateUnitButtons();
 renderFavorites();
 loadWeather(currentCity);
