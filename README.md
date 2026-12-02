@@ -1,49 +1,25 @@
-# Kelowna Weather Planner — COSC 219 M2 Prototype
+# Kelowna Weather Planner — COSC 219 Final Project
 
-**Course:** COSC 219 · Okanagan College  
-**Project partners:** Jobanpreet Singh and Harsahib Singh
+Okanagan College | Jobanpreet Singh and Harsahib Singh
 
-## What this prototype does
+## What it does and how to run
+Shows live current weather and a seven-day forecast. Search for a city, switch Celsius/Fahrenheit and save or remove favourite cities. Open the project folder in VS Code and use Live Server on `index.html` (JavaScript modules require HTTP rather than opening the file directly). Internet access is required.
 
-The page loads **real current weather** and a **7-day forecast** for Kelowna using Open-Meteo. You can search for a different city, switch between Celsius and Fahrenheit, and save favourite cities in your browser.
+Live site: https://jobanpreet1835.github.io/kelowna-weather-planner/ (verify after publishing).
 
-It is an **M2 prototype**, not the complete final (M4) submission. The goal is to prove that live API requests work in the browser and that users can interact with the results.
+## API and setup
+Open-Meteo [forecast API](https://open-meteo.com/en/docs) and [geocoding API](https://open-meteo.com/en/docs/geocoding-api). No API key or server setup is needed. All API calls use HTTPS and check `response.ok`.
 
-## Run it
+## Design note
+We chose plain JavaScript modules rather than a framework to keep the application small and understandable. API requests, storage and interface logic are separated into files. We use one weather request for current and daily data rather than separate calls. Searching requires geocoding first because coordinates are needed for the forecast, so these dependent requests cannot run in parallel. CSS Grid and Flexbox provide responsive layouts without Bootstrap.
 
-1. Keep `index.html`, `styles.css`, and `app.js` in the same folder.
-2. Open this folder in VS Code.
-3. Right-click `index.html` and choose **Open with Live Server**.
-4. Wait for the weather to load; an internet connection is required.
-5. Test three interactions: search for **Vancouver**, choose **°F**, and click **Save city**.
-6. To test a failure, disconnect from the internet and reload; a visible message should appear.
-7. Search for an invented name (e.g. `zzzxxyyqq`) to see the empty-results message.
+## Accessibility statement
+The app uses semantic headings, labelled inputs, native buttons, visible focus indicators, a live status region, and accessible names for forecast icons. Before submitting, record actual keyboard, 320px/1440px and Lighthouse accessibility test results here; these manual checks and a live API test are not yet confirmed. City search currently selects the first matching result rather than offering a list of similarly named cities. Weather requires a network connection.
 
-**Do not edit an unrelated `index.html` in your existing COSC219 site.** Keep the files together in a separate project folder or dedicated repository.
+## AI statement
+We used ChatGPT to help generate and revise prototype and final code, explain JavaScript, debug, organize modules, improve error handling, and prepare testing and demo guidance. We are responsible for reviewing, understanding and testing the submitted code.
 
-## APIs used
-
-- Open-Meteo Forecast API: https://open-meteo.com/en/docs
-- Open-Meteo Geocoding API: https://open-meteo.com/en/docs/geocoding-api
-
-The app calls the public API from JavaScript `fetch()`. No secret key or server is used. Forecast data is **not hard-coded**.
-
-## M2 rubric checklist
-
-- [x] Live API data rendered to the webpage (`fetch` in `app.js`)
-- [x] Readable layout (`index.html` and `styles.css`)
-- [x] User interaction (city search, units, favourites)
-- [ ] Verified in browser with Live Server (complete this yourself)
-- [ ] Uploaded to a GitHub repository and submitted its link (complete this yourself)
-
-## Notes toward the final project (M4)
-
-The final specification expects a modular `js/` directory, a `css/` directory, complete README statements, accessibility and responsive testing, all four UI states, and GitHub Pages deployment. These are **M4 expectations**, not extra M2 submission requirements.
-
-**Design note (draft):** We chose Open-Meteo because it offers weather forecasts and city lookup directly from the browser without a secret API key. A full mapping application was not necessary for a small weather planner, so we started with a searchable forecast page instead.
-
-**Accessibility note (verify during testing):** The interface uses labelled inputs, real buttons, visible keyboard focus, and a live status message. We still need to test keyboard navigation and use a browser accessibility checker before the final submission.
-
-**AI-use statement:** ChatGPT helped draft this prototype code and README. We must review, test, understand, and appropriately declare this assistance following the course Lecture 1 policy before submission.
-
-**Division of work:** Both partners should review and test the project. Add the **actual feature ownership and contributions** here as you work; do not claim work that someone else did. Both partners should make genuine Git commits, as required by the specification.
+## Division of work
+Complete before submitting with the actual feature contributions and commits of each partner (do not invent contributions):
+- Jobanpreet Singh: [actual features and testing]
+- Harsahib Singh: [actual features and testing]

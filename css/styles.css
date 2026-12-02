@@ -85,3 +85,9 @@ button:disabled { cursor: wait; opacity: .6; }
   .weather-details { grid-template-columns: 1fr 1fr; }
   .forecast-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+[hidden] { display: none !important; }
+#retry-button { margin-bottom: 1rem; }
+.status.loading { color: var(--blue); }
+button, input { min-height: 44px; }
+.day-card { overflow-wrap: anywhere; }

@@ -1,4 +1,5 @@
-// COSC 219 M2 prototype — no API key is needed for Open-Meteo.
+import { readSaved, save } from "./storage.js";
+import { getJson, buildWeatherUrl, searchCity } from "./api.js";
 const searchForm = document.querySelector("#search-form");
 const cityInput = document.querySelector("#city-input");
 const searchButton = document.querySelector("#search-button");
@@ -8,30 +9,13 @@ const favoriteButton = document.querySelector("#favorite-button");
 const favoritesList = document.querySelector("#favorites-list");
 const unitButtons = document.querySelectorAll("[data-unit]");
 
-// Start with Kelowna, so real API data loads as soon as the page opens.
+// Started with Kelowna, so real API data loads as soon as the page opens.
 let currentCity = {
   name: "Kelowna",
   country: "Canada",
   latitude: 49.888,
   longitude: -119.496
 };
-
-function readSaved(key, fallback) {
-  try {
-    const value = localStorage.getItem(key);
-    return value === null ? fallback : JSON.parse(value);
-  } catch {
-    return fallback;
-  }
-}
-
-function save(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // The weather app still works even if browser storage is unavailable.
-  }
-}
 
 let unit = readSaved("weather-unit", "celsius");
 if (unit !== "fahrenheit") unit = "celsius";
@@ -40,16 +24,25 @@ if (!Array.isArray(favorites)) favorites = [];
 // Ignore saved entries that are not valid city objects.
 favorites = favorites.filter(city =>
   city && typeof city.name === "string" &&
-  Number.isFinite(city.latitude) && Number.isFinite(city.longitude)
+  Number.isFinite(city.latitude) && Math.abs(city.latitude) <= 90 &&
+  Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180
 );
 let latestRequest = 0;
+const weatherPanels = document.querySelectorAll(".current-card, .forecast-section");
+function setBusy(busy) {
+  searchButton.disabled = busy;
+  favoriteButton.disabled = busy;
+  unitButtons.forEach(button => { button.disabled = busy; });
+  favoritesList.querySelectorAll("button").forEach(button => { button.disabled = busy; });
+}
 
 function showStatus(message, kind = "") {
   statusMessage.className = kind ? `status ${kind}` : "status";
   statusMessage.textContent = message;
+  weatherPanels.forEach(panel => { panel.hidden = kind !== "loaded"; });
+  document.querySelector("#retry-button").hidden = kind !== "error" && kind !== "empty";
 }
 
-// Open-Meteo weather codes are WMO weather interpretation codes.
 function weatherDescription(code) {
   if (code === 0) return { icon: "☀️", text: "Clear sky" };
   if (code === 1 || code === 2) return { icon: "🌤️", text: "Partly cloudy" };
@@ -72,31 +65,11 @@ function updateUnitButtons() {
   }
 }
 
-async function getJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`API error: ${response.status}`);
-  const data = await response.json();
-  if (data.error) throw new Error(data.reason || "Weather service error");
-  return data;
-}
-
-function buildWeatherUrl(city) {
-  const url = new URL("https://api.open-meteo.com/v1/forecast");
-  url.searchParams.set("latitude", city.latitude);
-  url.searchParams.set("longitude", city.longitude);
-  url.searchParams.set("current", "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m");
-  url.searchParams.set("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
-  url.searchParams.set("temperature_unit", unit);
-  url.searchParams.set("timezone", "auto");
-  url.searchParams.set("forecast_days", "7");
-  return url;
-}
-
 function renderCurrent(city, data) {
   const now = data.current;
   const weather = weatherDescription(now.weather_code);
 
-  document.querySelector("#current-heading").textContent = `${city.name}, ${city.country}`;
+  document.querySelector("#current-heading").textContent = `${city.name}, ${city.country || "Unknown country"}`;
   document.querySelector("#updated-at").textContent = `Weather as of ${now.time.replace("T", " ")} (local time)`;
   document.querySelector("#weather-icon").textContent = weather.icon;
   document.querySelector("#temperature").textContent = formatTemperature(now.temperature_2m);
@@ -124,6 +97,7 @@ function renderForecast(data) {
 
     const icon = document.createElement("span");
     icon.className = "day-icon";
+    icon.setAttribute("role", "img");
     icon.setAttribute("aria-label", weather.text);
     icon.textContent = weather.icon;
 
@@ -134,7 +108,7 @@ function renderForecast(data) {
     const rain = document.createElement("p");
     rain.className = "day-rain";
     const chance = days.precipitation_probability_max[index];
-    rain.textContent = `Rain: ${chance == null ? "--" : chance + "%"}`;
+    rain.textContent = `Precip: ${chance == null ? "--" : chance + "%"}`;
 
     card.append(day, icon, temperatures, rain);
     forecastList.append(card);
@@ -158,36 +132,36 @@ function renderFavorites() {
     return;
   }
 
-  favorites.forEach(city => {
+  favorites.forEach((city, index) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = `${city.name}, ${city.country}`;
-    button.addEventListener("click", () => loadWeather(city));
+    button.textContent = `${city.name}, ${city.country || "Unknown country"}`;
+    button.dataset.cityIndex = String(index);
     favoritesList.append(button);
   });
 }
 
 async function loadWeather(city) {
   const requestNumber = ++latestRequest;
-  showStatus(`Loading live weather for ${city.name}…`);
-  searchButton.disabled = true;
+  showStatus(`Loading live weather for ${city.name}…`, "loading");
+  setBusy(true);
 
   try {
-    const data = await getJson(buildWeatherUrl(city));
+    const data = await getJson(buildWeatherUrl(city, unit));
     if (requestNumber !== latestRequest) return;
-    if (!data.current || !data.daily || !Array.isArray(data.daily.time)) {
+    if (!data.current || !data.daily || !Array.isArray(data.daily.time) || data.daily.time.length === 0) {
       throw new Error("Incomplete weather data from the API");
     }
     currentCity = city;
     renderCurrent(city, data);
     renderForecast(data);
     renderFavorites();
-    showStatus(`Showing live weather for ${city.name}.`);
+    showStatus(`Showing live weather for ${city.name}.`, "loaded");
   } catch (error) {
     if (requestNumber !== latestRequest) return;
     showStatus(`Could not load the weather. Check your connection and try again. (${error.message})`, "error");
   } finally {
-    if (requestNumber === latestRequest) searchButton.disabled = false;
+    if (requestNumber === latestRequest) setBusy(false);
   }
 }
 
@@ -200,36 +174,23 @@ searchForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  searchButton.disabled = true;
-  showStatus(`Searching for ${name}…`);
+  setBusy(true);
+  showStatus(`Searching for ${name}…`, "loading");
   const thisSearch = ++latestRequest;
 
   try {
-    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.searchParams.set("name", name);
-    url.searchParams.set("count", "1");
-    url.searchParams.set("language", "en");
-    url.searchParams.set("format", "json");
-    const data = await getJson(url);
+    const city = await searchCity(name);
     if (thisSearch !== latestRequest) return;
-    if (!data.results || data.results.length === 0) {
-      // Empty result: the API worked, but there was no matching city.
+    if (!city) {
       showStatus(`No cities found for “${name}”. Try a different spelling.`, "empty");
       return;
     }
-    const place = data.results[0];
-    const city = {
-      name: place.name,
-      country: place.country || "Unknown country",
-      latitude: place.latitude,
-      longitude: place.longitude
-    };
     await loadWeather(city);
   } catch (error) {
     if (thisSearch !== latestRequest) return;
-    showStatus(error.message, "error");
+    showStatus(`Search failed. Check your connection and try again. (${error.message})`, "error");
   } finally {
-    if (thisSearch === latestRequest) searchButton.disabled = false;
+    if (thisSearch === latestRequest) setBusy(false);
   }
 });
 
@@ -257,6 +218,12 @@ favoriteButton.addEventListener("click", () => {
   renderFavorites();
 });
 
+favoritesList.addEventListener("click", event => {
+  const button = event.target.closest("button[data-city-index]");
+  if (button && !button.disabled) loadWeather(favorites[Number(button.dataset.cityIndex)]);
+});
+
+document.querySelector("#retry-button").addEventListener("click", () => loadWeather(currentCity));
 updateUnitButtons();
 renderFavorites();
 loadWeather(currentCity);
